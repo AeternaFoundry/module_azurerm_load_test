@@ -50,6 +50,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.load_tests : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.load_tests : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -85,7 +93,15 @@ EOT
         v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\", \"SystemAssigned, UserAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.load_tests : (
+        v.identity == null || (v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -101,7 +117,15 @@ EOT
         v.encryption == null || (contains(["SystemAssigned", "UserAssigned"], v.encryption.identity.type))
       )
     ])
-    error_message = "must be one of: SystemAssigned, UserAssigned"
+    error_message = "must be one of: \"SystemAssigned\", \"UserAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.load_tests : (
+        v.encryption == null || (can(regex("^(/[^/]+/[^/]+)+$", v.encryption.identity.identity_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -111,6 +135,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 3 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
